@@ -105,7 +105,7 @@ function render(){
  if(tab=="coll")V.push(el("div",{class:"grid"},Object.values(CARDS).map(c=>mc[c.id]?card(c.id,{n:mc[c.id]}):el("div",{class:"c mut"},el("div",{class:"e"},"❔"),c.rarity))));
  if(tab=="pack"){const last=[...mine].sort((a,b)=>b.id-a.id).slice(0,3);
   V.push(el("div",{class:"row"},el("p",{},"Un pacchetto = 3 carte, costa 100 🪙"),el("p",{class:"mut"},`Pacchetti bonus (vinti nelle lotte): ${M.bonus}`),
-   el("button",{class:"pri",disabled:!(M.bonus>0||M.coins>=100),onclick:openPackUI},"Apri pacchetto")),el("h2",{},"Ultime carte ottenute"),el("div",{class:"grid"},last.map(x=>card(x.card_id))))}
+   el("button",{class:"pri",disabled:!(M.bonus>0||M.coins>=100),onclick:openPackUI},"Apri pacchetto")),el("h2",{},"Ultime carte ottenute"),el("div",{class:"grid"},last.map(x=>card(x.card_id))),el("p",{},el("button",{onclick:async()=>{const pw=prompt("Password per vendere TUTTE le carte e tornare a 9999 monete:");if(pw)await call("reset_me",{p_pass:pw})}},"🧪 Vendi tutto e torna a 9999 🪙 (test)")))}
  if(tab=="trade"){const inc=trades.filter(t=>t.to_id==uid&&t.status=="open"),out=trades.filter(t=>t.from_id==uid&&t.status=="open");
   const cu=id=>allCards.find(x=>x.id==id),nm=id=>{const x=cu(id);return x?CARDS[x.card_id].emoji+" "+CARDS[x.card_id].name:"?"};
   V.push(el("h2",{},"Proposte ricevute"),inc.length?inc.map(t=>el("div",{class:"row"},`${pn(t.from_id)} offre ${nm(t.give_uc)} per la tua ${nm(t.want_uc)}`,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>call("answer_trade",{p_id:t.id,p_accept:true})},"Accetta"),el("button",{onclick:()=>call("answer_trade",{p_id:t.id,p_accept:false})},"Rifiuta")))):el("div",{class:"mut"},"Nessuna."));
