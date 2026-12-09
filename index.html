@@ -31,9 +31,11 @@ async function load(){
  CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);players={};(p.data||[]).forEach(x=>players[x.id]=x);
  mine=(u.data||[]);allCards=mine;mine=mine.filter(x=>x.user_id==uid);trades=t.data||[];battles=b.data||[];render()}
 let allCards=[];
-function authView(){const e=el("input",{type:"email",placeholder:"Email"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)"}),m=el("div",{class:"mut"});
- const go=async s=>{const r=s?await sb.auth.signUp({email:e.value,password:p.value}):await sb.auth.signInWithPassword({email:e.value,password:p.value});if(r.error)m.textContent=r.error.message;else start(r.data.session)};
- $.replaceChildren(el("p",{},"Accedi o registrati:"),e,p,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>go(false)},"Accedi"),el("button",{onclick:()=>go(true)},"Registrati")),m)}
+function authView(){const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:"current-password"}),m=el("div",{class:"mut"});
+ const go=async s=>{const n=e.value.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(n)){m.textContent="Nome utente: 3-20 caratteri, solo lettere, numeri e _";return}
+  const cred={email:n+"@carteamici.app",password:p.value};const r=s?await sb.auth.signUp(cred):await sb.auth.signInWithPassword(cred);
+  if(r.error)m.textContent=r.error.message.includes("Invalid login")?"Nome utente o password sbagliati":r.error.message.includes("already")?"Nome utente già preso":r.error.message;else start(r.data.session)};
+ $.replaceChildren(el("p",{},"Accedi o crea il tuo account:"),e,p,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>go(false)},"Accedi"),el("button",{onclick:()=>go(true)},"Registrati")),m)}
 function nameView(){const i=el("input",{placeholder:"Il tuo nome nel gioco"}),m=el("div",{class:"mut"});
  $.replaceChildren(el("p",{},"Scegli un nome: riceverai 3 carte iniziali."),i,el("button",{class:"pri",onclick:async()=>{if(!i.value.trim())return;const{error}=await sb.rpc("create_player",{p_name:i.value});if(error)m.textContent=error.message;else load()}},"Entra"),m)}
 function render(){
@@ -65,7 +67,7 @@ function render(){
   V.push(el("h2",{},"Ultime lotte"),done.length?done.map(b=>el("div",{class:"row"},`${CARDS[b.from_card].emoji} ${pn(b.from_id)} vs ${CARDS[b.to_card].emoji} ${pn(b.to_id)} → vince ${pn(b.winner)} 🏆`,el("div",{class:"mut"},b.log.join(" · ")))):el("div",{class:"mut"},"Ancora nessuna."))}
  V.push(el("p",{},el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci")));
  $.replaceChildren(...V.filter(Boolean))}
-async function start(s){if(!s)return authView();uid=s.user.id;await load();
+async function start(s){if(!s)return authView();uid=s.user.id;await load();if(!me()){await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});await load()}
  sb.channel("live").on("postgres_changes",{event:"*",schema:"public"},load).subscribe()}
 sb.auth.getSession().then(({data})=>start(data.session));
 </script></body></html>
