@@ -31,11 +31,19 @@ async function load(){
  CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);players={};(p.data||[]).forEach(x=>players[x.id]=x);
  mine=(u.data||[]);allCards=mine;mine=mine.filter(x=>x.user_id==uid);trades=t.data||[];battles=b.data||[];render()}
 let allCards=[];
-function authView(){const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:"current-password"}),m=el("div",{class:"mut"});
- const go=async s=>{const n=e.value.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(n)){m.textContent="Nome utente: 3-20 caratteri, solo lettere, numeri e _";return}
-  const cred={email:n+"@carteamici.app",password:p.value};const r=s?await sb.auth.signUp(cred):await sb.auth.signInWithPassword(cred);
-  if(r.error)m.textContent=r.error.message.includes("Invalid login")?"Nome utente o password sbagliati":r.error.message.includes("already")?"Nome utente già preso":r.error.message;else start(r.data.session)};
- $.replaceChildren(el("p",{},"Accedi o crea il tuo account:"),e,p,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>go(false)},"Accedi"),el("button",{onclick:()=>go(true)},"Registrati")),m)}
+let mode="login";
+function authView(){const sign=mode=="signup";
+ const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:sign?"new-password":"current-password"}),m=el("div",{class:"mut"});
+ const go=async()=>{const n=e.value.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(n)){m.textContent="Nome utente: 3-20 caratteri, solo lettere, numeri e _";return}
+  m.textContent="Un attimo…";const cred={email:n+"@carteamici.app",password:p.value};
+  const r=sign?await sb.auth.signUp(cred):await sb.auth.signInWithPassword(cred);
+  if(r.error){const x=r.error.message;m.textContent=x.includes("Invalid login")?"Nome utente o password sbagliati. Se non hai ancora un account, usa \"Crea account\".":x.includes("already")?"Questo nome utente è già preso. Se è il tuo, usa \"Accedi\".":x.includes("rate limit")?"Errore del server (conferma email ancora attiva su Supabase).":x;return}
+  if(!r.data.session){m.textContent="Account creato ma serve la conferma email: disattivala su Supabase.";return}
+  start(r.data.session)};
+ const tab=(k,l)=>el("button",{class:mode==k?"on":"",style:"flex:1",onclick:()=>{mode=k;authView()}},l);
+ $.replaceChildren(el("div",{class:"flex"},tab("login","Accedi"),tab("signup","Crea account")),
+  el("p",{class:"mut"},sign?"Prima volta qui? Scegli un nome utente e una password: riceverai 3 carte gratis.":"Hai già un account? Inserisci nome utente e password."),
+  e,p,el("button",{class:"pri",style:"width:100%;margin-top:6px",onclick:go},sign?"Crea il mio account":"Accedi"),m)}
 function nameView(){const i=el("input",{placeholder:"Il tuo nome nel gioco"}),m=el("div",{class:"mut"});
  $.replaceChildren(el("p",{},"Scegli un nome: riceverai 3 carte iniziali."),i,el("button",{class:"pri",onclick:async()=>{if(!i.value.trim())return;const{error}=await sb.rpc("create_player",{p_name:i.value});if(error)m.textContent=error.message;else load()}},"Entra"),m)}
 function render(){
