@@ -28,7 +28,7 @@ async function call(fn,args){const{error}=await sb.rpc(fn,args);msg=error?"⚠�
 
 async function load(){
  const[c,p,u,t,b]=await Promise.all(["cards","players","user_cards","trades","battles"].map(n=>sb.from(n).select("*")));
- CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);players={};(p.data||[]).forEach(x=>players[x.id]=x);
+ CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);const er=[c,p,u,t,b].find(x=>x.error);if(er)msg="⚠️ "+er.error.message;players={};(p.data||[]).forEach(x=>players[x.id]=x);
  mine=(u.data||[]);allCards=mine;mine=mine.filter(x=>x.user_id==uid);trades=t.data||[];battles=b.data||[];render()}
 let allCards=[];
 let mode="login";
@@ -47,7 +47,7 @@ function authView(){const sign=mode=="signup";
 function nameView(){const i=el("input",{placeholder:"Il tuo nome nel gioco"}),m=el("div",{class:"mut"});
  $.replaceChildren(el("p",{},"Scegli un nome: riceverai 3 carte iniziali."),i,el("button",{class:"pri",onclick:async()=>{if(!i.value.trim())return;const{error}=await sb.rpc("create_player",{p_name:i.value});if(error)m.textContent=error.message;else load()}},"Entra"),m)}
 function render(){
- if(!me())return nameView();
+ if(!me()){$.replaceChildren(el("p",{class:"mut"},"Caricamento profilo…"),msg?el("div",{class:"row"},msg):null,el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci"));return}
  const M=me(),others=Object.keys(players).filter(u=>u!=uid),mc=cnt(mine.map(x=>x.card_id));
  const first={};mine.forEach(x=>{if(!first[x.card_id])first[x.card_id]=x.id});
  const tabs=[["coll","Collezione"],["pack","Pacchetti"],["trade","Scambi"],["fight","Lotte"]];
@@ -75,7 +75,7 @@ function render(){
   V.push(el("h2",{},"Ultime lotte"),done.length?done.map(b=>el("div",{class:"row"},`${CARDS[b.from_card].emoji} ${pn(b.from_id)} vs ${CARDS[b.to_card].emoji} ${pn(b.to_id)} → vince ${pn(b.winner)} 🏆`,el("div",{class:"mut"},b.log.join(" · ")))):el("div",{class:"mut"},"Ancora nessuna."))}
  V.push(el("p",{},el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci")));
  $.replaceChildren(...V.filter(Boolean))}
-async function start(s){if(!s)return authView();uid=s.user.id;await load();if(!me()){await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});await load()}
+async function start(s){if(!s)return authView();uid=s.user.id;await load();if(!me()){const r=await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});if(r.error)msg="⚠️ "+r.error.message;await load()}
  sb.channel("live").on("postgres_changes",{event:"*",schema:"public"},load).subscribe()}
 sb.auth.getSession().then(({data})=>start(data.session));
 </script></body></html>
