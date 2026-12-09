@@ -13,6 +13,30 @@ button{cursor:pointer}button.on,button.pri{background:var(--acc);color:#fff;bord
 .c .e{font-size:34px}.c b{display:block;font-size:13px}.r-rara{border-color:#3b82f6}.r-epica{border-color:#a855f7;box-shadow:0 0 8px #a855f788}
 .sel{outline:3px solid var(--acc)}.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0}
 .mut{color:var(--mut);font-size:13px}.flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center}input{width:100%;margin:4px 0}
+
+.stats{display:flex;gap:3px;margin-top:4px}.st{flex:1;border-radius:8px;padding:2px 0;color:#fff;font-weight:800;font-size:15px;line-height:1.15}
+.st small{display:block;font-size:8px;font-weight:700;opacity:.9;letter-spacing:.5px}.st.atk{background:#dc2626}.st.def{background:#2563eb}.st.hp{background:#16a34a}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;overflow:hidden}
+#ov .hint{color:#e5e7eb;text-align:center}
+.pack{position:relative;width:150px;height:210px;cursor:pointer;animation:wob 1s infinite}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.half{position:absolute;left:0;right:0;height:50%;background:linear-gradient(135deg,#f59e0b,#c2410c);border:3px solid #fff4;transition:transform .8s,opacity .8s}
+.half.t{top:0;border-radius:14px 14px 0 0}.half.b{bottom:0;border-radius:0 0 14px 14px}
+.pe{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;transition:opacity .5s,transform .8s}
+.pack.tear{animation:shake .4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.tear .half{transition-delay:.4s}.tear .t{transform:translateY(-100px) rotate(-14deg);opacity:0}.tear .b{transform:translateY(100px) rotate(10deg);opacity:0}.tear .pe{opacity:0;transform:scale(2.5);transition-delay:.4s}
+.flip{width:230px;height:330px;perspective:900px;position:relative;cursor:pointer}.inner{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}.inner.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:4px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;color:var(--fg)}
+.back{background:repeating-linear-gradient(45deg,#c2410c,#c2410c 12px,#9a3412 12px,#9a3412 24px);font-size:80px;color:#fff;border-color:#fff4}.front{transform:rotateY(180deg)}
+.front.r-epica{animation:epic 1.2s infinite alternate}@keyframes epic{from{box-shadow:0 0 10px #a855f7}to{box-shadow:0 0 36px 8px #e879f9}}
+.rib{position:absolute;top:0;left:0;right:0;text-align:center;color:#fff;font-weight:800;font-size:13px;padding:5px;border-radius:12px 12px 0 0;letter-spacing:1px}
+.bigE{font-size:90px;margin-top:20px}.bn{font-size:20px;font-weight:800}.stats.big{width:100%;gap:6px}.stats.big .st{font-size:26px;padding:6px 0;border-radius:12px}.stats.big small{font-size:10px}
+.own{position:absolute;bottom:8px;right:10px;background:#000a;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px}
+.newc{animation:zoom .8s}@keyframes zoom{40%{transform:scale(1.15)}}.newc .front{animation:pulse .9s infinite alternate}@keyframes pulse{from{box-shadow:0 0 12px 2px #facc15}to{box-shadow:0 0 44px 14px #facc15}}
+.info{min-height:130px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;text-align:center}
+.rar{font-size:20px;font-weight:800;animation:pop .5s both}.dup{color:#e5e7eb}.new{font-size:32px;font-weight:900;color:#facc15;animation:pop .6s both}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+.sp{position:absolute;bottom:0;pointer-events:none;animation:rise 1.5s ease-out forwards}@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-320px);opacity:0}}
 </style></head><body>
 <h1>🃏 Carte Amici</h1><div id="app" class="mut">Caricamento…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
@@ -22,7 +46,8 @@ const $=document.getElementById("app");
 let uid=null,CARDS={},players={},mine=[],trades=[],battles=[],tab="coll",msg="",sel={};
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const x in p){if(x==="class")e.className=p[x];else e[x]=p[x]}for(const c of k.flat())if(c!=null)e.append(c);return e};
 const pn=u=>players[u]?.name||"?";const me=()=>players[uid];
-const card=(id,o={})=>{const c=CARDS[id];return el("div",{class:"c r-"+c.rarity+(o.sel?" sel":""),onclick:o.on},el("div",{class:"e"},c.emoji),el("b",{},c.name),`⚔${c.atk} 🛡${c.def} ❤${c.hp}`,o.n>1?el("div",{class:"mut"},"×"+o.n):null)};
+const stats=(c,big)=>el("div",{class:"stats"+(big?" big":"")},[["atk","ATT",c.atk],["def","DIF",c.def],["hp","VITA",c.hp]].map(([k,l,v])=>el("div",{class:"st "+k},el("small",{},l),String(v))));
+const card=(id,o={})=>{const c=CARDS[id];return el("div",{class:"c r-"+c.rarity+(o.sel?" sel":""),onclick:o.on},el("div",{class:"e"},c.emoji),el("b",{},c.name),stats(c),o.n>1?el("div",{class:"mut"},"×"+o.n):null)};
 const cnt=a=>a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{});
 async function call(fn,args){const{error}=await sb.rpc(fn,args);msg=error?"⚠️ "+error.message:"";await load();return !error}
 
@@ -31,6 +56,29 @@ async function load(){
  CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);const er=[c,p,u,t,b].find(x=>x.error);if(er)msg="⚠️ "+er.error.message;players={};(p.data||[]).forEach(x=>players[x.id]=x);
  mine=(u.data||[]);allCards=mine;mine=mine.filter(x=>x.user_id==uid);trades=t.data||[];battles=b.data||[];render()}
 let allCards=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RAR={comune:["COMUNE","#9ca3af"],rara:["★★ RARA","#3b82f6"],epica:["★★★ EPICA","#a855f7"]};
+function sparks(par,n,ch){for(let i=0;i<n;i++){const x=el("span",{class:"sp"},ch);x.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*.7}s;font-size:${14+Math.random()*18}px`;par.append(x)}}
+function openPackUI(){
+ const ov=el("div",{id:"ov"});document.body.append(ov);const close=()=>ov.remove();
+ const maxId=Math.max(0,...mine.map(x=>x.id)),seen=cnt(mine.map(x=>x.card_id));let nw=[];
+ const pk=el("div",{class:"pack"},el("div",{class:"half t"}),el("div",{class:"half b"}),el("div",{class:"pe"},"🃏"));
+ const hint=el("div",{class:"hint"},"Tocca il pacchetto per aprirlo"),cancel=el("button",{onclick:close},"Annulla");
+ ov.append(pk,hint,cancel);
+ pk.onclick=async()=>{pk.onclick=null;hint.textContent="";cancel.remove();pk.classList.add("tear");
+  const[ok]=await Promise.all([call("open_pack"),sleep(1400)]);
+  nw=mine.filter(x=>x.id>maxId).sort((a,b)=>a.id-b.id);
+  if(!ok||!nw.length){close();return}show(0)};
+ function show(i){const c=CARDS[nw[i].card_id],before=seen[c.id]||0,isNew=before==0,total=before+1;seen[c.id]=total;const[rl,rc]=RAR[c.rarity];
+  const front=el("div",{class:"face front r-"+c.rarity},el("div",{class:"rib",style:"background:"+rc},rl),el("div",{class:"bigE"},c.emoji),el("div",{class:"bn"},c.name),stats(c,true),el("div",{class:"own"},"🎴 ×"+total));
+  const inner=el("div",{class:"inner"},el("div",{class:"face back"},"❓"),front),wrap=el("div",{class:"flip"},inner);
+  const hint=el("div",{class:"hint"},`Carta ${i+1} di ${nw.length} · tocca per scoprirla`),info=el("div",{class:"info"});
+  wrap.onclick=async()=>{wrap.onclick=null;hint.textContent="";inner.classList.add("on");await sleep(600);
+   if(c.rarity!="comune")sparks(wrap,c.rarity=="epica"?26:12,c.rarity=="epica"?"✨":"⭐");
+   info.append(el("div",{class:"rar",style:"color:"+rc},rl));
+   if(isNew){wrap.classList.add("newc");info.append(el("div",{class:"new"},"✨ NUOVA! ✨"))}else info.append(el("div",{class:"dup"},`Ne avevi già ${before} · ora ne hai ${total}`));
+   info.append(el("button",{class:"pri",onclick:()=>i+1<nw.length?show(i+1):close()},i+1<nw.length?"Prossima carta →":"Fine"))};
+  ov.replaceChildren(hint,wrap,info)}}
 let mode="login";
 function authView(){const sign=mode=="signup";
  const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:sign?"new-password":"current-password"}),m=el("div",{class:"mut"});
@@ -57,7 +105,7 @@ function render(){
  if(tab=="coll")V.push(el("div",{class:"grid"},Object.values(CARDS).map(c=>mc[c.id]?card(c.id,{n:mc[c.id]}):el("div",{class:"c mut"},el("div",{class:"e"},"❔"),c.rarity))));
  if(tab=="pack"){const last=[...mine].sort((a,b)=>b.id-a.id).slice(0,3);
   V.push(el("div",{class:"row"},el("p",{},"Un pacchetto = 3 carte, costa 100 🪙"),el("p",{class:"mut"},`Pacchetti bonus (vinti nelle lotte): ${M.bonus}`),
-   el("button",{class:"pri",disabled:!(M.bonus>0||M.coins>=100),onclick:()=>call("open_pack")},"Apri pacchetto")),el("h2",{},"Ultime carte ottenute"),el("div",{class:"grid"},last.map(x=>card(x.card_id))))}
+   el("button",{class:"pri",disabled:!(M.bonus>0||M.coins>=100),onclick:openPackUI},"Apri pacchetto")),el("h2",{},"Ultime carte ottenute"),el("div",{class:"grid"},last.map(x=>card(x.card_id))))}
  if(tab=="trade"){const inc=trades.filter(t=>t.to_id==uid&&t.status=="open"),out=trades.filter(t=>t.from_id==uid&&t.status=="open");
   const cu=id=>allCards.find(x=>x.id==id),nm=id=>{const x=cu(id);return x?CARDS[x.card_id].emoji+" "+CARDS[x.card_id].name:"?"};
   V.push(el("h2",{},"Proposte ricevute"),inc.length?inc.map(t=>el("div",{class:"row"},`${pn(t.from_id)} offre ${nm(t.give_uc)} per la tua ${nm(t.want_uc)}`,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>call("answer_trade",{p_id:t.id,p_accept:true})},"Accetta"),el("button",{onclick:()=>call("answer_trade",{p_id:t.id,p_accept:false})},"Rifiuta")))):el("div",{class:"mut"},"Nessuna."));
