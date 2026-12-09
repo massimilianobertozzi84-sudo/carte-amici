@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Carte Amici</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ee;--fg:#1d1b16;--card:#fff;--line:#d9d4c5;--acc:#c2410c;--mut:#6b6658}
+@media (prefers-color-scheme:dark){:root{--bg:#16150f;--fg:#f1eee4;--card:#24221a;--line:#3a372b;--acc:#fb923c;--mut:#a29c88;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;max-width:560px;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:16px 0 6px}nav{display:flex;gap:6px;margin:8px 0}nav button{flex:1;padding:9px 2px}
+button,select,input{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);max-width:100%}
+button{cursor:pointer}button.on,button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button:disabled{opacity:.45}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.c{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:12px}
+.c .e{font-size:34px}.c b{display:block;font-size:13px}.r-rara{border-color:#3b82f6}.r-epica{border-color:#a855f7;box-shadow:0 0 8px #a855f788}
+.sel{outline:3px solid var(--acc)}.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0}
+.mut{color:var(--mut);font-size:13px}.flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center}input{width:100%;margin:4px 0}
+</style></head><body>
+<h1>🃏 Carte Amici</h1><div id="app" class="mut">Caricamento…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
+<script>
+const sb=supabase.createClient("https://lijgxgtvvwxuceegugts.supabase.co","sb_publishable_zCFTaCjNEr_a8p8fsJnhkA_JbcfwNDQ");
+const $=document.getElementById("app");
+let uid=null,CARDS={},players={},mine=[],trades=[],battles=[],tab="coll",msg="",sel={};
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const x in p){if(x==="class")e.className=p[x];else e[x]=p[x]}for(const c of k.flat())if(c!=null)e.append(c);return e};
+const pn=u=>players[u]?.name||"?";const me=()=>players[uid];
+const card=(id,o={})=>{const c=CARDS[id];return el("div",{class:"c r-"+c.rarity+(o.sel?" sel":""),onclick:o.on},el("div",{class:"e"},c.emoji),el("b",{},c.name),`⚔${c.atk} 🛡${c.def} ❤${c.hp}`,o.n>1?el("div",{class:"mut"},"×"+o.n):null)};
+const cnt=a=>a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{});
+async function call(fn,args){const{error}=await sb.rpc(fn,args);msg=error?"⚠️ "+error.message:"";await load();return !error}
+
+async function load(){
+ const[c,p,u,t,b]=await Promise.all(["cards","players","user_cards","trades","battles"].map(n=>sb.from(n).select("*")));
+ CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);players={};(p.data||[]).forEach(x=>players[x.id]=x);
+ mine=(u.data||[]);allCards=mine;mine=mine.filter(x=>x.user_id==uid);trades=t.data||[];battles=b.data||[];render()}
+let allCards=[];
+function authView(){const e=el("input",{type:"email",placeholder:"Email"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)"}),m=el("div",{class:"mut"});
+ const go=async s=>{const r=s?await sb.auth.signUp({email:e.value,password:p.value}):await sb.auth.signInWithPassword({email:e.value,password:p.value});if(r.error)m.textContent=r.error.message;else start(r.data.session)};
+ $.replaceChildren(el("p",{},"Accedi o registrati:"),e,p,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>go(false)},"Accedi"),el("button",{onclick:()=>go(true)},"Registrati")),m)}
+function nameView(){const i=el("input",{placeholder:"Il tuo nome nel gioco"}),m=el("div",{class:"mut"});
+ $.replaceChildren(el("p",{},"Scegli un nome: riceverai 3 carte iniziali."),i,el("button",{class:"pri",onclick:async()=>{if(!i.value.trim())return;const{error}=await sb.rpc("create_player",{p_name:i.value});if(error)m.textContent=error.message;else load()}},"Entra"),m)}
+function render(){
+ if(!me())return nameView();
+ const M=me(),others=Object.keys(players).filter(u=>u!=uid),mc=cnt(mine.map(x=>x.card_id));
+ const first={};mine.forEach(x=>{if(!first[x.card_id])first[x.card_id]=x.id});
+ const tabs=[["coll","Collezione"],["pack","Pacchetti"],["trade","Scambi"],["fight","Lotte"]];
+ const who=()=>{const s=el("select",{},el("option",{value:""},"Scegli amico…"),others.map(u=>el("option",{value:u,selected:sel.who==u},pn(u))));s.onchange=()=>{sel={who:s.value};render()};return s};
+ const V=[el("div",{class:"mut"},`Ciao ${M.name}! 🪙 ${M.coins} monete · ${mine.length} carte · ${Object.keys(mc).length}/${Object.keys(CARDS).length} diverse`),
+  el("nav",{},tabs.map(([k,l])=>el("button",{class:tab==k?"on":"",onclick:()=>{tab=k;msg="";sel={};render()}},l))),msg?el("div",{class:"row"},msg):null];
+ if(tab=="coll")V.push(el("div",{class:"grid"},Object.values(CARDS).map(c=>mc[c.id]?card(c.id,{n:mc[c.id]}):el("div",{class:"c mut"},el("div",{class:"e"},"❔"),c.rarity))));
+ if(tab=="pack"){const last=[...mine].sort((a,b)=>b.id-a.id).slice(0,3);
+  V.push(el("div",{class:"row"},el("p",{},"Un pacchetto = 3 carte, costa 100 🪙"),el("p",{class:"mut"},`Pacchetti bonus (vinti nelle lotte): ${M.bonus}`),
+   el("button",{class:"pri",disabled:!(M.bonus>0||M.coins>=100),onclick:()=>call("open_pack")},"Apri pacchetto")),el("h2",{},"Ultime carte ottenute"),el("div",{class:"grid"},last.map(x=>card(x.card_id))))}
+ if(tab=="trade"){const inc=trades.filter(t=>t.to_id==uid&&t.status=="open"),out=trades.filter(t=>t.from_id==uid&&t.status=="open");
+  const cu=id=>allCards.find(x=>x.id==id),nm=id=>{const x=cu(id);return x?CARDS[x.card_id].emoji+" "+CARDS[x.card_id].name:"?"};
+  V.push(el("h2",{},"Proposte ricevute"),inc.length?inc.map(t=>el("div",{class:"row"},`${pn(t.from_id)} offre ${nm(t.give_uc)} per la tua ${nm(t.want_uc)}`,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>call("answer_trade",{p_id:t.id,p_accept:true})},"Accetta"),el("button",{onclick:()=>call("answer_trade",{p_id:t.id,p_accept:false})},"Rifiuta")))):el("div",{class:"mut"},"Nessuna."));
+  if(out.length)V.push(el("h2",{},"In attesa"),out.map(t=>el("div",{class:"row mut"},`Verso ${pn(t.to_id)}: ${nm(t.give_uc)} per ${nm(t.want_uc)}`)));
+  V.push(el("h2",{},"Nuovo scambio"),others.length?who():el("div",{class:"mut"},"Nessun amico ancora: mandagli il link!"));
+  if(sel.who){const oc={};allCards.filter(x=>x.user_id==sel.who).forEach(x=>{if(!oc[x.card_id])oc[x.card_id]=x.id});
+   V.push(el("div",{class:"mut"},"La tua carta da dare:"),el("div",{class:"grid"},Object.keys(first).map(k=>card(+k,{sel:sel.give==first[k],on:()=>{sel.give=first[k];render()}}))),
+   el("div",{class:"mut"},"La carta che vuoi:"),el("div",{class:"grid"},Object.keys(oc).map(k=>card(+k,{sel:sel.want==oc[k],on:()=>{sel.want=oc[k];render()}}))),
+   el("p",{},el("button",{class:"pri",disabled:!sel.give||!sel.want,onclick:async()=>{if(await call("propose_trade",{p_to:sel.who,p_give:sel.give,p_want:sel.want})){sel={};msg="Proposta inviata!";render()}}},"Proponi scambio")))}}
+ if(tab=="fight"){const inc=battles.filter(b=>b.to_id==uid&&b.status=="open");
+  V.push(el("h2",{},"Sfide ricevute"),inc.length?inc.map(b=>el("div",{class:"row"},`${pn(b.from_id)} ti sfida con ${CARDS[b.from_card].emoji}! Scegli la tua carta:`,el("div",{class:"grid"},Object.keys(mc).map(k=>card(+k,{on:()=>call("accept_battle",{p_id:b.id,p_card:+k})}))))):el("div",{class:"mut"},"Nessuna."),
+   el("h2",{},"Sfida un amico"),others.length?who():el("div",{class:"mut"},"Nessun amico ancora."));
+  if(sel.who)V.push(el("div",{class:"grid"},Object.keys(mc).map(k=>card(+k,{sel:sel.fight==k,on:()=>{sel.fight=k;render()}}))),el("p",{},el("button",{class:"pri",disabled:sel.fight==null,onclick:async()=>{if(await call("challenge",{p_to:sel.who,p_card:+sel.fight})){sel={};msg="Sfida inviata!";render()}}},"Lancia la sfida")));
+  const done=battles.filter(b=>b.status=="finita"&&(b.from_id==uid||b.to_id==uid)).sort((a,b)=>b.id-a.id).slice(0,5);
+  V.push(el("h2",{},"Ultime lotte"),done.length?done.map(b=>el("div",{class:"row"},`${CARDS[b.from_card].emoji} ${pn(b.from_id)} vs ${CARDS[b.to_card].emoji} ${pn(b.to_id)} → vince ${pn(b.winner)} 🏆`,el("div",{class:"mut"},b.log.join(" · ")))):el("div",{class:"mut"},"Ancora nessuna."))}
+ V.push(el("p",{},el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci")));
+ $.replaceChildren(...V.filter(Boolean))}
+async function start(s){if(!s)return authView();uid=s.user.id;await load();
+ sb.channel("live").on("postgres_changes",{event:"*",schema:"public"},load).subscribe()}
+sb.auth.getSession().then(({data})=>start(data.session));
+</script></body></html>
