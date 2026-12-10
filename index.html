@@ -207,6 +207,7 @@ function render(){
  V.push(el("div",{class:"flex",style:"margin-top:14px"},el("button",{onclick:enablePush},"🔔 Attiva notifiche"),el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci")));
  $.replaceChildren(...V.filter(Boolean))}
 async function start(s){if(!s)return authView();uid=s.user.id;await load();if(!me()){const r=await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});if(r.error)msg="⚠️ "+r.error.message;await load()}
+ if(!mine.length&&me()&&me().bonus>0){tab="pack";render();openPackUI("base")}
  sb.channel("live").on("postgres_changes",{event:"*",schema:"public"},load).subscribe()}
 sb.auth.getSession().then(({data})=>start(data.session));
 </script></body></html>
