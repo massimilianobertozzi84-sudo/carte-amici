@@ -160,7 +160,7 @@ async function enablePush(){try{
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 let mode="login";
 function authView(){const sign=mode=="signup";
- const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 5 caratteri)",autocomplete:sign?"new-password":"current-password"}),m=el("div",{class:"mut"});
+ const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:sign?"new-password":"current-password"}),m=el("div",{class:"mut"});
  const go=async()=>{const n=e.value.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(n)){m.textContent="Nome utente: 3-20 caratteri, solo lettere, numeri e _";return}
   m.textContent="Un attimo…";const cred={email:n+"@carteamici.app",password:p.value};
   const r=sign?await sb.auth.signUp(cred):await sb.auth.signInWithPassword(cred);
