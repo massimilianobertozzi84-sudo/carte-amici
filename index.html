@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f4ee;--fg:#1d1b16;--card:#fff;--line:#d9d4c5;--acc:#c2410c;--mut:#6b6658}
-@media (prefers-color-scheme:dark){:root{--bg:#16150f;--fg:#f1eee4;--card:#24221a;--line:#3a372b;--acc:#fb923c;--mut:#a29c88;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]),:root[data-theme="auto"]{--bg:#16150f;--fg:#f1eee4;--card:#24221a;--line:#3a372b;--acc:#fb923c;--mut:#a29c88;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;max-width:560px;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
 h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:16px 0 6px}nav{display:flex;gap:6px;margin:8px 0}nav button{flex:1;padding:9px 2px}
 button,select,input{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);max-width:100%}
@@ -46,17 +46,32 @@ button{cursor:pointer}button.on,button.pri{background:var(--acc);color:#fff;bord
 .rules p{margin:6px 0}
 #bo{z-index:60}.bw{position:relative;min-width:0}.dmg{position:absolute;top:30px;left:0;right:0;text-align:center;font-size:24px;font-weight:900;color:#fca5a5;text-shadow:0 0 6px #000;animation:dm 1.2s forwards;pointer-events:none}
 @keyframes dm{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}.reveal{animation:rv .8s}@keyframes rv{from{transform:rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+
+:root[data-theme="scuro"]{--bg:#16150f;--fg:#f1eee4;--card:#24221a;--line:#3a372b;--acc:#fb923c;--mut:#a29c88;color-scheme:dark}
+:root[data-theme="petrolio"]{--bg:#e6f2f3;--fg:#10262a;--card:#fff;--line:#b9d6da;--acc:#0e7490;--mut:#4f747a;color-scheme:light}
+:root[data-theme="rosso"]{--bg:#fbeded;--fg:#2a1212;--card:#fff;--line:#e8c2c2;--acc:#b91c1c;--mut:#7e4f4e;color-scheme:light}
+:root[data-theme="verde"]{--bg:#edf4e6;--fg:#17240f;--card:#fff;--line:#c8dab8;--acc:#4d7c0f;--mut:#5d7450;color-scheme:light}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c{position:relative;height:136px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.c .stats{width:100%}.c b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c.lock{opacity:.5;cursor:default}
+.cnt{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ef4444;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px #0006;z-index:2}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}
+.hh{display:flex;align-items:center;gap:12px;margin:6px 0 14px}.av{font-size:42px;width:64px;height:64px;border-radius:50%;background:var(--card);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{position:relative;padding:20px 8px;border-radius:18px;font-weight:700;text-align:center;font-size:15px}.tile .ti{font-size:40px;margin-bottom:4px}
+.avs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.avs button{font-size:22px;padding:6px 0}
+.vcard{position:relative;width:250px;height:350px;border:4px solid var(--line);border-radius:18px;background:var(--card);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;animation:pop .45s both}
+.desc{color:#f3f4f6;font-style:italic;text-align:center;max-width:300px;font-size:16px;line-height:1.35}
 </style></head><body>
 <h1>🃏 Carte Amici</h1><div id="app" class="mut">Caricamento…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
 <script>
 const sb=supabase.createClient("https://lijgxgtvvwxuceegugts.supabase.co","sb_publishable_zCFTaCjNEr_a8p8fsJnhkA_JbcfwNDQ");
 const $=document.getElementById("app");
-let uid=null,CARDS={},players={},mine=[],trades=[],battles=[],tab="coll",msg="",sel={};
+let uid=null,CARDS={},players={},mine=[],trades=[],battles=[],tab="home",msg="",sel={};
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const x in p){if(x==="class")e.className=p[x];else e[x]=p[x]}for(const c of k.flat())if(c!=null)e.append(c);return e};
-const pn=u=>players[u]?.name||"?";const me=()=>players[uid];
+const pn=u=>players[u]?(players[u].avatar||"🙂")+" "+players[u].name:"?";const me=()=>players[uid];
 const stats=(c,big)=>el("div",{class:"stats"+(big?" big":"")},[["atk","ATT",c.atk],["def","DIF",c.def],["hp","VITA",c.hp]].map(([k,l,v])=>el("div",{class:"st "+k},el("small",{},l),String(v))));
-const card=(id,o={})=>{const c=CARDS[id];return el("div",{class:"c r-"+c.rarity+(o.sel?" sel":""),onclick:o.on},el("div",{class:"e"},c.emoji),el("b",{},c.name),stats(c),o.n>1?el("div",{class:"mut"},"×"+o.n):null)};
+const card=(id,o={})=>{const c=CARDS[id];return el("div",{class:"c r-"+c.rarity+(o.sel?" sel":""),onclick:o.on},el("div",{class:"e"},c.emoji),el("b",{},c.name),stats(c),o.n>1?el("span",{class:"cnt"},String(o.n)):null)};
 const cnt=a=>a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{});
 async function call(fn,args){const{error}=await sb.rpc(fn,args);msg=error?"⚠️ "+error.message:"";await load();return !error}
 
@@ -114,10 +129,10 @@ function botPick(mode,lvl){deckSel=[];const ov=el("div",{id:"ov",class:"scroll"}
  ov.append(el("div",{class:"hint",style:"font-size:18px;font-weight:700"},`🤖 Bot ${lvl} · ${mode=="1v1"?"1 vs 1":"3 vs 3"}`),
   deckPicker(mode,async cards=>{const{error}=await sb.rpc("start_bot_battle",{p_mode:mode,p_level:lvl,p_cards:cards});ov.remove();deckSel=[];if(error){msg="⚠️ "+error.message;render()}else load()}),
   el("button",{onclick:()=>ov.remove()},"Annulla"))}
-let shownId=null,bo=null,deckSel=[],bsel={},bselN=-1,prevLen=0,bErr="";const stale=new Set(),revealed=new Set();
+let shownId=null,bo=null,deckSel=[],bsel={},bselN=-1,prevLen=-1,bErr="";const stale=new Set(),revealed=new Set();
 const LIVE=["invite","setup","playing"],activeB=()=>battles.filter(b=>LIVE.includes(b.status)&&(b.from_id==uid||b.to_id==uid)).sort((x,y)=>y.id-x.id)[0];
 function staleTick(){battles.filter(b=>LIVE.includes(b.status)&&(b.from_id==uid||b.to_id==uid)&&new Date(b.deadline)<Date.now()-5000&&!stale.has(b.id+b.deadline)).forEach(b=>{stale.add(b.id+b.deadline);sb.rpc("battle_tick",{p_id:b.id}).then(()=>load())})}
-function syncBattle(){const a=activeB();if(a&&a.id!=shownId){shownId=a.id;deckSel=[];bsel={};prevLen=0;bErr=""}
+function syncBattle(){const a=activeB();if(a&&a.id!=shownId){shownId=a.id;deckSel=[];bsel={};prevLen=-1;bErr=""}
  const b=shownId&&battles.find(x=>x.id==shownId);if(!b){if(bo){bo.remove();bo=null}shownId=null;return}
  if(!bo){bo=el("div",{id:"bo",class:"scroll"});document.body.append(bo)}drawBattle(b)}
 let lastTick=0;setInterval(()=>{const b=shownId&&battles.find(x=>x.id==shownId);if(!b||!bo)return;const left=b.deadline?Math.ceil((new Date(b.deadline)-Date.now())/1000):0,c=bo.querySelector("#cd");if(c&&LIVE.includes(b.status))c.textContent=Math.max(0,left)+"s";
@@ -147,8 +162,8 @@ function drawBattle(b){const my=b.from_id==uid?"a":"b",oth=my=="a"?"b":"a",opp=b
  else ban=[el("div",{class:"hint",style:"font-size:17px"},myTurn?"🟢 Tocca a te! Scegli la tua carta e il bersaglio":`⏳ Tocca a ${opp}`),cd,el("div",{class:"hint"},b.turn_n==0?`🪙 La moneta ha deciso: comincia ${b.turn_side==my?"Tu":opp}`:`Attacco ${b.turn_n+1} di 20`),
   myTurn?el("button",{class:"pri",disabled:bsel.att==null||bsel.def==null,onclick:async()=>{const{error}=await sb.rpc("battle_move",{p_id:b.id,p_att:bsel.att,p_def:bsel.def});if(error){bErr="⚠️ "+error.message;drawBattle(b)}else load()}},"⚔️ Attacca!"):null,bErr?el("div",{class:"hint"},bErr):null];
  bo.replaceChildren(H(`${ML} · Tu 🆚 ${opp}`),row(oth),el("div",{class:"hint",style:"min-height:22px"},lm()),row(my),...ban.filter(Boolean));
- if(prevLen>0&&b.log.length>prevLen)b.log.slice(prevLen).forEach(m=>queueFx(m,D,my));
- if(fin&&b.winner_side==my&&prevLen>0&&!revealed.has("w"+b.id)){revealed.add("w"+b.id);fxQ=fxQ.then(()=>sleep(300)).then(confetti)}
+ if(prevLen>=0&&b.log.length>prevLen)b.log.slice(prevLen).forEach(m=>queueFx(m,D,my));
+ if(fin&&b.winner_side==my&&prevLen>=0&&!revealed.has("w"+b.id)){revealed.add("w"+b.id);fxQ=fxQ.then(()=>sleep(300)).then(confetti)}
  prevLen=b.log.length;revealed.add(b.id)}
 const VAPID="BBn7C22mL1PIDxDpQWw1J68mDhEJdfwuhPu0WO_j28SItdp3qsK6WybCTtRba2zuQAHiBVwog8B8ayuC6nGZxJE";
 const u8=t=>{const p="=".repeat((4-t.length%4)%4),r=atob((t+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
@@ -157,8 +172,9 @@ async function enablePush(){try{
   const perm=await Notification.requestPermission();if(perm!="granted"){msg="⚠️ Permesso negato: abilitalo da Impostazioni → Notifiche → Carte Amici.";return render()}
   const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
-  const{error}=await sb.rpc("save_push",{p_sub:sub.toJSON()});msg=error?"⚠️ "+error.message:"🔔 Notifiche attivate su questo telefono!"}catch(e){msg="⚠️ "+e.message}render()}
+  const{error}=await sb.rpc("save_push",{p_sub:sub.toJSON()});pushOn=!error;msg=error?"⚠️ "+error.message:"🔔 Notifiche attivate su questo telefono!"}catch(e){msg="⚠️ "+e.message}render()}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&"PushManager" in window)navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(x=>{pushOn=!!x;if(tab=="config")render()}).catch(()=>{});
 const C=e=>{const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
 const fxEl=(ch,p,css)=>{const e=el("div",{},ch);e.style.cssText=`position:fixed;left:${p.x}px;top:${p.y}px;pointer-events:none;z-index:80;transform:translate(-50%,-50%);${css||""}`;document.body.append(e);return e};
 const done=(a,e)=>a.finished.then(()=>e&&e.remove()).catch(()=>e&&e.remove());
@@ -190,6 +206,18 @@ async function playFx(m,att,def,aid,did){const A=document.getElementById(aid),T=
  await sleep(450)}
 let fxQ=Promise.resolve();
 function queueFx(m,D,my){const att=CARDS[D[m.side][m.att]],os=m.side=="a"?"b":"a",def=CARDS[D[os][m.def]];fxQ=fxQ.then(()=>playFx(m,att,def,"k"+m.side+m.att,"k"+os+m.def)).catch(()=>{})}
+let loginName="",pushOn=false,theme="auto";try{theme=localStorage.getItem("theme")||"auto"}catch(e){}
+function applyTheme(){document.documentElement.dataset.theme=theme;setTimeout(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#16150f"},60)}
+function setTheme(k){theme=k;try{localStorage.setItem("theme",k)}catch(e){}applyTheme();render()}
+applyTheme();
+function pushText(){const std=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+ if(!("Notification" in window)||!("PushManager" in window))return "Su iPhone le notifiche funzionano solo dall'app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home), aperta da lì.";
+ return (pushOn?"✅ Attive su questo telefono.":"⚪ Non attive su questo telefono.")+" Permesso: "+Notification.permission+(std?"":" · Apri l'app dalla schermata Home per attivarle.")}
+async function disablePush(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await sb.rpc("remove_push",{p_endpoint:sub.endpoint});await sub.unsubscribe()}pushOn=false;msg="🔕 Notifiche disattivate su questo telefono."}catch(e){msg="⚠️ "+e.message}render()}
+async function openAdmin(){const pw=prompt("Password amministratore:");if(!pw)return;const{error}=await sb.rpc("admin_check",{p_pass:pw});if(error)msg="⚠️ "+error.message;else{tab="admin";msg="";sel={}}render()}
+function viewCard(id,n){const c=CARDS[id],[rl,rc]=RAR[c.rarity],ov=el("div",{id:"ov",onclick:()=>ov.remove()});
+ const f=el("div",{class:"vcard r-"+c.rarity},el("div",{class:"rib",style:"background:"+rc},rl),el("div",{class:"bigE"},c.emoji),el("div",{class:"bn"},c.name),stats(c,true),el("div",{class:"own"},"🎴 ×"+n));
+ ov.append(f,el("div",{class:"desc"},"«"+(c.descr||"Nessuna descrizione.")+"»"),el("div",{class:"hint"},"Tocca per chiudere"));document.body.append(ov);if(c.rarity!="comune")sparks(f,c.rarity=="epica"?24:10,c.rarity=="epica"?"✨":"⭐")}
 let mode="login";
 function authView(){const sign=mode=="signup";
  const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:sign?"new-password":"current-password"}),m=el("div",{class:"mut"});
@@ -209,12 +237,15 @@ function render(){
  if(!me()){$.replaceChildren(el("p",{class:"mut"},"Caricamento profilo…"),msg?el("div",{class:"row"},msg):null,el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci"));return}
  const M=me(),others=Object.keys(players).filter(u=>u!=uid),mc=cnt(mine.map(x=>x.card_id));
  const first={};mine.forEach(x=>{if(!first[x.card_id])first[x.card_id]=x.id});
- const tabs=[["coll","Collezione"],["pack","Pacchetti"],["trade","Scambi"],["fight","Lotte"]];
- const who=()=>{const s=el("select",{},el("option",{value:""},"Scegli amico…"),others.map(u=>el("option",{value:u,selected:sel.who==u},pn(u))));s.onchange=()=>{sel={who:s.value,mode:sel.mode,lvl:sel.lvl};render()};return s};
- const V=[el("div",{class:"mut"},`Ciao ${M.name}! 🪙 ${M.coins} monete · ${mine.length} carte · ${Object.keys(mc).length}/${Object.keys(CARDS).length} diverse`),
-  el("nav",{},tabs.map(([k,l])=>el("button",{class:tab==k?"on":"",onclick:()=>{tab=k;msg="";sel={};render()}},l))),msg?el("div",{class:"row"},msg):null];
- if(tab=="coll")V.push(el("div",{class:"grid"},Object.values(CARDS).map(c=>mc[c.id]?card(c.id,{n:mc[c.id]}):el("div",{class:"c mut"},el("div",{class:"e"},"❔"),c.rarity))));
- if(tab=="pack"){const PK=[["base","🟠","Pacchetto Base","3 carte casuali",100],["rara","🔵","Pacchetto Raro","3 carte, 1 rara garantita",150],["epica","🟣","Pacchetto Epico","3 carte, 1 epica garantita",200]];
+  const who=()=>{const s=el("select",{},el("option",{value:""},"Scegli amico…"),others.map(u=>el("option",{value:u,selected:sel.who==u},pn(u))));s.onchange=()=>{sel={who:s.value,mode:sel.mode,lvl:sel.lvl};render()};return s};
+ const go=k=>{tab=k;msg="";sel={};render()},TT={coll:"🃏 Collezione",pack:"🎁 Pacchetti",trade:"🔁 Scambi",fight:"⚔️ Lotte",user:"👤 Gestione utente",config:"⚙️ Configurazione",admin:"🔐 Amministratore"};
+  if(tab=="home"){const pend=trades.filter(t=>t.to_id==uid&&t.status=="open").length,prem=M.bonus+M.bonus_rara+M.bonus_epica;
+   const tile=(k,ic,l,n)=>el("button",{class:"tile",onclick:()=>go(k)},el("div",{class:"ti"},ic),el("div",{},l),n>0?el("span",{class:"cnt"},String(n)):null);
+   $.replaceChildren(el("div",{class:"hh"},el("div",{class:"av"},M.avatar||"🙂"),el("div",{},el("b",{style:"font-size:19px"},M.name),el("div",{class:"mut"},`🪙 ${M.coins} · 🃏 ${mine.length} carte · ${Object.keys(mc).length}/${Object.keys(CARDS).length} diverse`))),
+    ...(msg?[el("div",{class:"row"},msg)]:[]),el("div",{class:"tiles"},tile("coll","🃏","Collezione",0),tile("pack","🎁","Pacchetti",prem),tile("trade","🔁","Scambi",pend),tile("fight","⚔️","Lotte",0),tile("user","👤","Gestione utente",0),tile("config","⚙️","Configurazione",0)));return}
+  const V=[el("div",{class:"topbar"},el("button",{onclick:()=>go(tab=="admin"?"config":"home")},tab=="admin"?"← Configurazione":"🏠 Home"),el("b",{},TT[tab]),el("span",{class:"mut"},`🪙 ${M.coins}`)),msg?el("div",{class:"row"},msg):null];
+ if(tab=="coll")V.push(el("div",{class:"grid"},Object.values(CARDS).map(c=>mc[c.id]?card(c.id,{n:mc[c.id],on:()=>viewCard(c.id,mc[c.id])}):el("div",{class:"c lock"},el("div",{class:"e"},"❔"),el("b",{},"???"),el("div",{class:"mut"},c.rarity)))));
+  if(tab=="pack"){const PK=[["base","🟠","Pacchetto Base","3 carte casuali",100],["rara","🔵","Pacchetto Raro","3 carte, 1 rara garantita",150],["epica","🟣","Pacchetto Epico","3 carte, 1 epica garantita",200]];
   V.push(el("div",{class:"mut"},`🎁 Pacchetti premio: Base ${M.bonus} · Raro ${M.bonus_rara} · Epico ${M.bonus_epica}`),...PK.map(([k,ic,n,d,pr])=>{const bn={base:M.bonus,rara:M.bonus_rara,epica:M.bonus_epica}[k],free=bn>0;return el("div",{class:"row"},el("b",{},ic+" "+n),el("div",{class:"mut"},d),el("p",{},el("button",{class:"pri",disabled:!(free||M.coins>=pr),onclick:()=>openPackUI(k)},free?`Apri (premio gratis ×${bn})`:`Apri · ${pr} 🪙`)))}))}
  if(tab=="trade"){const inc=trades.filter(t=>t.to_id==uid&&t.status=="open"),out=trades.filter(t=>t.from_id==uid&&t.status=="open");
   const cu=id=>allCards.find(x=>x.id==id),nm=id=>{const x=cu(id);return x?CARDS[x.card_id].emoji+" "+CARDS[x.card_id].name:"?"};
@@ -234,18 +265,26 @@ function render(){
     el("div",{class:"mut",style:"margin:6px 0"},lv=="vincente"?"Gioca per vincere. Vittoria: 100 🪙 e un pacchetto Base (Raro se il bot non ha carte comuni).":"Sbaglia ogni tanto. Vittoria: 10 🪙, nessun pacchetto."),el("button",{class:"pri",onclick:()=>botPick(md,lv)},"Scegli la squadra e inizia")),
    el("h2",{},"Ultime lotte"),done.length?done.map(b=>{const ms=b.from_id==uid?"a":"b",op=b.kind=="bot"?`🤖 Bot (${b.bot_level})`:pn(ms=="a"?b.to_id:b.from_id);
     return el("div",{class:"row"},`${ML(b.mode)} contro ${op}: `+(b.result=="pareggio"?"🤝 Pareggio":b.winner_side==ms?"🏆 Vittoria":"💀 Sconfitta"))}):el("div",{class:"mut"},"Ancora nessuna."))}
+ if(tab=="user"){const AV=["🙂","😎","🤠","🥳","🤖","👽","👻","🦊","🐯","🐼","🐸","🦁","🐙","🦄","🐲","🦉","🐺","🦖","🧙","🥷","👑","🔥","⚡","🍕","🎮","🚀","🌵","🐧"];
+  const inp=el("input",{value:M.name,maxLength:20,placeholder:"Nome nel gioco"});
+  V.push(el("div",{class:"hh"},el("div",{class:"av"},M.avatar||"🙂"),el("div",{},el("b",{style:"font-size:18px"},M.name),el("div",{class:"mut"},"Login: "+loginName))),
+   el("h2",{},"Nome"),el("div",{class:"row"},inp,el("button",{class:"pri",onclick:async()=>{if(await call("rename_me",{p_name:inp.value})){msg="✅ Nome aggiornato";render()}}},"Salva nome"),el("div",{class:"mut",style:"margin-top:6px"},"3-20 caratteri. Non può essere uguale al nome di un altro giocatore.")),
+   el("h2",{},"Avatar"),el("div",{class:"avs"},AV.map(a=>el("button",{class:(M.avatar||"🙂")==a?"on":"",onclick:()=>call("set_avatar",{p_avatar:a})},a))),
+   el("h2",{},"Account"),el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"🚪 Esci dall'account"))}
+ if(tab=="config"){const TH=[["auto","🟠 Arancio"],["petrolio","🔵 Blu petrolio"],["rosso","🔴 Rosso"],["verde","🟢 Verde foglia"],["scuro","🌙 Scuro"]];
+  V.push(el("h2",{},"🔔 Gestione notifiche"),el("div",{class:"row"},el("div",{class:"mut"},pushText()),el("div",{class:"flex",style:"margin-top:8px"},el("button",{class:"pri",onclick:enablePush},"Attiva"),el("button",{onclick:disablePush},"Disattiva"),el("button",{onclick:async()=>{if(await call("test_push")){msg="Notifica di prova inviata: se non arriva entro qualche secondo, controlla l'attivazione.";render()}}},"Prova"))),
+   el("h2",{},"🎨 Colore del sistema"),el("div",{class:"flex"},TH.map(([k,l])=>el("button",{class:theme==k?"on":"",onclick:()=>setTheme(k)},l))),
+   el("h2",{},"🔐 Sezione amministratore"),el("div",{class:"row"},el("div",{class:"mut",style:"margin-bottom:8px"},"Strumenti di test ed eliminazione account. Serve la password."),el("button",{onclick:openAdmin},"Entra nell'area amministratore")))}
  if(tab=="admin"){const pwd=t=>prompt(t);
-  V.push(el("h2",{},"🔐 Amministratore di sistema"),
-   el("div",{class:"row"},el("b",{},"Strumenti di test"),
+  V.push(el("div",{class:"row"},el("b",{},"Strumenti di test"),
     el("p",{},el("button",{onclick:async()=>{const pw=pwd("Password per vendere TUTTE le carte e ripartire da 300 monete:");if(pw)await call("reset_me",{p_pass:pw})}},"🧪 Vendi tutto e ricomincia")),
     el("p",{},el("button",{onclick:async()=>{const pw=pwd("Password sviluppatore:");if(pw)await call("dev_coins",{p_pass:pw})}},"🛠️ Sviluppatore: imposta 9999 🪙"))),
-   el("h2",{},"🗑️ Elimina account"),el("div",{class:"mut"},"Elimina login, carte, scambi e lotte. L'account che stai usando non si può eliminare."),
-   others.length?others.map(u=>el("div",{class:"row flex"},el("span",{style:"flex:1"},`${pn(u)} · 🪙 ${players[u].coins}`),
-    el("button",{onclick:async()=>{if(!confirm(`Eliminare definitivamente l'account «${pn(u)}»?`))return;const pw=pwd("Password amministratore:");if(pw)await call("admin_delete_user",{p_pass:pw,p_user:u})}},"Elimina"))):el("div",{class:"mut"},"Nessun altro account."),
-   el("p",{},el("button",{onclick:()=>{tab="coll";msg="";render()}},"← Torna al gioco")))}
- V.push(el("div",{class:"flex",style:"margin-top:14px"},el("button",{onclick:enablePush},"🔔 Notifiche"),el("button",{onclick:async()=>{const pw=prompt("Password amministratore:");if(!pw)return;const{error}=await sb.rpc("admin_check",{p_pass:pw});if(error)msg="⚠️ "+error.message;else{tab="admin";msg="";sel={}}render()}},"🔐 Amministratore"),el("button",{onclick:async()=>{await sb.auth.signOut();location.reload()}},"Esci")));
- $.replaceChildren(...V.filter(Boolean))}
-async function start(s){if(!s)return authView();uid=s.user.id;await load();if(!me()){const r=await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});if(r.error)msg="⚠️ "+r.error.message;await load()}
+   el("p",{},el("button",{class:sel.del?"on":"",onclick:()=>{sel.del=!sel.del;render()}},"🗑️ Elimina account "+(sel.del?"▲":"▼"))),
+   sel.del?el("div",{},el("div",{class:"mut"},"Elimina login, carte, scambi e lotte. L'account che stai usando non compare qui e non si può eliminare."),
+    others.length?others.map(u=>el("div",{class:"row flex"},el("span",{style:"flex:1"},`${pn(u)} · 🪙 ${players[u].coins}`),
+     el("button",{onclick:async()=>{if(!confirm(`Eliminare definitivamente l'account «${players[u].name}»?`))return;const pw=pwd("Password amministratore:");if(pw)await call("admin_delete_user",{p_pass:pw,p_user:u})}},"Elimina"))):el("div",{class:"mut"},"Nessun altro account.")):null)}
+ $.replaceChildren(...V.flat(Infinity).filter(Boolean))}
+async function start(s){if(!s)return authView();uid=s.user.id;loginName=s.user.email.split("@")[0];await load();if(!me()){const r=await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});if(r.error)msg="⚠️ "+r.error.message;await load()}
  if(!mine.length&&me()&&me().bonus>0){tab="pack";render();openPackUI("base")}
  sb.channel("live").on("postgres_changes",{event:"*",schema:"public"},load).subscribe()}
 sb.auth.getSession().then(({data})=>start(data.session));
