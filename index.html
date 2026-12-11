@@ -60,6 +60,7 @@ button{cursor:pointer}button.on,button.pri{background:var(--acc);color:#fff;bord
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{position:relative;padding:20px 8px;border-radius:18px;font-weight:700;text-align:center;font-size:15px}.tile .ti{font-size:40px;margin-bottom:4px}
 .avs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.avs button{font-size:22px;padding:6px 0}
 .vcard{position:relative;width:250px;height:350px;border:4px solid var(--line);border-radius:18px;background:var(--card);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;animation:pop .45s both}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.filters input{grid-column:1/3;margin:0}
 .desc{color:#f3f4f6;font-style:italic;text-align:center;max-width:300px;font-size:16px;line-height:1.35}
 </style></head><body>
 <h1>🃏 Carte Amici</h1><div id="app" class="mut">Caricamento…</div>
@@ -76,21 +77,21 @@ const cnt=a=>a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{});
 async function call(fn,args){const{error}=await sb.rpc(fn,args);msg=error?"⚠️ "+error.message:"";await load();return !error}
 
 async function load(){
- const[c,p,u,t,b]=await Promise.all(["cards","players","user_cards","trades","battles"].map(n=>sb.from(n).select("*")));
- CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);const er=[c,p,u,t,b].find(x=>x.error);if(er)msg="⚠️ "+er.error.message;players={};(p.data||[]).forEach(x=>players[x.id]=x);
+ const[c,p,u,t,b,sr]=await Promise.all(["cards","players","user_cards","trades","battles","series"].map(n=>sb.from(n).select("*")));
+ CARDS={};(c.data||[]).forEach(x=>CARDS[x.id]=x);SERIES=(sr.data||[]).sort((x,y)=>x.id-y.id);const er=[c,p,u,t,b,sr].find(x=>x.error);if(er)msg="⚠️ "+er.error.message;players={};(p.data||[]).forEach(x=>players[x.id]=x);
  mine=(u.data||[]);allCards=mine;mine=mine.filter(x=>x.user_id==uid);trades=t.data||[];battles=b.data||[];render();syncBattle();staleTick()}
 let allCards=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const RAR={comune:["COMUNE","#9ca3af"],rara:["★★ RARA","#3b82f6"],epica:["★★★ EPICA","#a855f7"]};
 function sparks(par,n,ch){for(let i=0;i<n;i++){const x=el("span",{class:"sp"},ch);x.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*.7}s;font-size:${14+Math.random()*18}px`;par.append(x)}}
-function openPackUI(type="base"){
+function openPackUI(type="base",series){
  const ov=el("div",{id:"ov"});document.body.append(ov);const close=()=>ov.remove();
  const maxId=Math.max(0,...mine.map(x=>x.id)),seen=cnt(mine.map(x=>x.card_id));let nw=[];
  const pk=el("div",{class:"pack "+type},el("div",{class:"half t"}),el("div",{class:"half b"}),el("div",{class:"pe"},"🃏"));
- const hint=el("div",{class:"hint"},"Tocca il pacchetto per aprirlo"),cancel=el("button",{onclick:close},"Annulla");
+ const hint=el("div",{class:"hint"},`Serie «${(SERIES.find(x=>x.id==series)||{name:""}).name}» · tocca il pacchetto per aprirlo`),cancel=el("button",{onclick:close},"Annulla");
  ov.append(pk,hint,cancel);
  pk.onclick=async()=>{pk.onclick=null;hint.textContent="";cancel.remove();pk.classList.add("tear");
-  const[ok]=await Promise.all([call("open_pack",{p_type:type}),sleep(1400)]);
+  const[ok]=await Promise.all([call("open_pack",{p_type:type,p_series:series}),sleep(1400)]);
   nw=mine.filter(x=>x.id>maxId).sort((a,b)=>a.id-b.id);
   if(!ok||!nw.length){close();return}show(0)};
  function show(i){const c=CARDS[nw[i].card_id],before=seen[c.id]||0,isNew=before==0,total=before+1;seen[c.id]=total;const[rl,rc]=RAR[c.rarity];
@@ -132,7 +133,7 @@ function botPick(mode,lvl){deckSel=[];const ov=el("div",{id:"ov",class:"scroll"}
 let shownId=null,bo=null,deckSel=[],bsel={},bselN=-1,prevLen=-1,bErr="";const stale=new Set(),revealed=new Set();
 const LIVE=["invite","setup","playing"],activeB=()=>battles.filter(b=>LIVE.includes(b.status)&&(b.from_id==uid||b.to_id==uid)).sort((x,y)=>y.id-x.id)[0];
 function staleTick(){battles.filter(b=>LIVE.includes(b.status)&&(b.from_id==uid||b.to_id==uid)&&new Date(b.deadline)<Date.now()-5000&&!stale.has(b.id+b.deadline)).forEach(b=>{stale.add(b.id+b.deadline);sb.rpc("battle_tick",{p_id:b.id}).then(()=>load())})}
-function syncBattle(){const a=activeB();if(a&&a.id!=shownId){shownId=a.id;deckSel=[];bsel={};prevLen=-1;bErr=""}
+function syncBattle(){const a=activeB();if(a&&a.id!=shownId){shownId=a.id;deckSel=[];bsel={};prevLen=-1;shownN=-1;bErr=""}
  const b=shownId&&battles.find(x=>x.id==shownId);if(!b){if(bo){bo.remove();bo=null}shownId=null;return}
  if(!bo){bo=el("div",{id:"bo",class:"scroll"});document.body.append(bo)}drawBattle(b)}
 let lastTick=0;setInterval(()=>{const b=shownId&&battles.find(x=>x.id==shownId);if(!b||!bo)return;const left=b.deadline?Math.ceil((new Date(b.deadline)-Date.now())/1000):0,c=bo.querySelector("#cd");if(c&&LIVE.includes(b.status))c.textContent=Math.max(0,left)+"s";
@@ -145,24 +146,25 @@ function drawBattle(b){const my=b.from_id==uid?"a":"b",oth=my=="a"?"b":"a",opp=b
   bo.replaceChildren(H(`${opp} ti sfida a ${ML}!`),cd,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>call("answer_battle",{p_id:b.id,p_accept:true})},"Accetta"),el("button",{onclick:()=>call("answer_battle",{p_id:b.id,p_accept:false})},"Rifiuta")));
  if(b.status=="setup"){if(my=="a"?b.ready_a:b.ready_b)return bo.replaceChildren(H("✅ Squadra scelta"),el("div",{class:"hint"},`Aspetto ${opp}… le carte si gireranno insieme`),cd);
   return bo.replaceChildren(H(`${ML} · scegli la tua squadra`),cd,deckPicker(b.mode,cards=>call("submit_deck",{p_id:b.id,p_cards:cards})))}
- const D={a:b.deck_a,b:b.deck_b},Hp={a:b.hp_a,b:b.hp_b},fin=b.status=="finita",myTurn=!fin&&b.turn_side==my,first=!revealed.has(b.id)&&!fin;
+ if(prevLen<0)shownN=b.log.length;
+ const anim=shownN<b.log.length,Hp=anim?dispHp(b,shownN):{a:b.hp_a,b:b.hp_b},D={a:b.deck_a,b:b.deck_b},fin=b.status=="finita"&&!anim,myTurn=!fin&&!anim&&b.status=="playing"&&b.turn_side==my,first=!revealed.has(b.id)&&!fin;
  if(bselN!=b.turn_n){bsel={};bselN=b.turn_n;bErr=""}
  const alive=s=>Hp[s].map((h,i)=>h>0?i:-1).filter(i=>i>=0);
  if(myTurn){const am=alive(my),ao=alive(oth);if(am.length==1)bsel.att=am[0];if(ao.length==1)bsel.def=ao[0]}
  const slot=(s,i)=>{const c=CARDS[D[s][i]],h=Hp[s][i],dead=h<=0,m=s==my;
   const e=card(c.id,{sel:myTurn&&((m&&bsel.att==i)||(!m&&bsel.def==i)),on:()=>{if(!myTurn||dead)return;if(m)bsel.att=i;else bsel.def=i;drawBattle(b)}});if(first)e.classList.add("reveal");
-  const f=el("div",{class:"fill"});f.style.width=h/c.hp*100+"%";return el("div",{class:"bw",id:"k"+s+i,style:"flex:1"+(dead?";opacity:.35":"")},e,el("div",{class:"bar"},f),el("div",{class:"hpt"},dead?"💀":`❤ ${h}/${c.hp}`))};
+  const f=el("div",{class:"fill"}),w=Math.max(0,h)/c.hp*100,kk=b.id+s+i,pw=lastW[kk];f.style.width=(pw==null?w:pw)+"%";f.style.background=w<30?"#ef4444":w<60?"#f59e0b":"#22c55e";if(pw!=null&&pw!=w)requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.width=w+"%"}));lastW[kk]=w;return el("div",{class:"bw",id:"k"+s+i,style:"flex:1"+(dead?";opacity:.35":"")},e,el("div",{class:"bar"},f),el("div",{class:"hpt"},dead?"💀":`❤ ${h}/${c.hp}`))};
  const row=s=>el("div",{class:"vs",style:"max-width:520px"},D[s].map((_,i)=>slot(s,i)));
- const mv=b.last_move,lm=()=>{if(!mv)return"";const as=mv.side,ds=as=="a"?"b":"a",ac=CARDS[D[as][mv.att]],dc=CARDS[D[ds][mv.def]];
+ const mv=shownN>0?b.log[shownN-1]:null,lm=()=>{if(!mv)return"";const as=mv.side,ds=as=="a"?"b":"a",ac=CARDS[D[as][mv.att]],dc=CARDS[D[ds][mv.def]];
   return `${as==my?"Tu":opp}: ${ac.emoji} attacca ${dc.emoji} → `+(mv.dmg==0?"nessun danno":mv.to=="def"?`-${mv.dmg} a ${dc.emoji}`:`riflesso! -${mv.dmg} a ${ac.emoji}`)+(mv.crit?(mv.to=="att"?" 😬 SFIGA!":" 💥 CRITICO!"):"")+(mv.timeout?" ⏱️ tempo scaduto":"")};
  let ban;
  if(fin){const dr=b.result=="pareggio",win=b.winner_side==my,RW={base:"🟠 Pacchetto Base",rara:"🔵 Pacchetto Raro"};
   ban=[el("div",{class:"new",style:"font-size:28px"},dr?"🤝 Pareggio":win?"🏆 Hai vinto!":"💀 Hai perso"),b.result=="abbandono"?el("div",{class:"dup"},win?`${opp} non ha risposto in tempo`:"Hai saltato due turni di fila"):null,
    (my=="a"?b.coins_a:b.coins_b)>0?el("div",{class:"rar",style:"color:#facc15"},"+"+(my=="a"?b.coins_a:b.coins_b)+" 🪙"):null,win&&b.reward?el("div",{class:"rar",style:"color:#facc15"},"🎁 Premio: "+RW[b.reward]):null,el("button",{class:"pri",onclick:close},"Chiudi")]}
- else ban=[el("div",{class:"hint",style:"font-size:17px"},myTurn?"🟢 Tocca a te! Scegli la tua carta e il bersaglio":`⏳ Tocca a ${opp}`),cd,el("div",{class:"hint"},b.turn_n==0?`🪙 La moneta ha deciso: comincia ${b.turn_side==my?"Tu":opp}`:`Attacco ${b.turn_n+1} di 20`),
-  myTurn?el("button",{class:"pri",disabled:bsel.att==null||bsel.def==null,onclick:async()=>{const{error}=await sb.rpc("battle_move",{p_id:b.id,p_att:bsel.att,p_def:bsel.def});if(error){bErr="⚠️ "+error.message;drawBattle(b)}else load()}},"⚔️ Attacca!"):null,bErr?el("div",{class:"hint"},bErr):null];
+ else ban=anim?[el("div",{class:"hint",style:"font-size:17px"},"⚔️ Attacco in corso…")]:[el("div",{class:"hint",style:"font-size:17px"},myTurn?"🟢 Tocca a te! Scegli la tua carta e il bersaglio":`⏳ Tocca a ${opp}`),cd,el("div",{class:"hint"},b.turn_n==0?`🪙 La moneta ha deciso: comincia ${b.turn_side==my?"Tu":opp}`:`Attacco ${b.turn_n+1} di 20`),
+  myTurn?el("button",{class:"pri",disabled:bsel.att==null||bsel.def==null,onclick:async ev=>{ev.currentTarget.disabled=true;const{error}=await sb.rpc("battle_move",{p_id:b.id,p_att:bsel.att,p_def:bsel.def});if(error){bErr="⚠️ "+error.message;drawBattle(b)}else load()}},"⚔️ Attacca!"):null,bErr?el("div",{class:"hint"},bErr):null];
  bo.replaceChildren(H(`${ML} · Tu 🆚 ${opp}`),row(oth),el("div",{class:"hint",style:"min-height:22px"},lm()),row(my),...ban.filter(Boolean));
- if(prevLen>=0&&b.log.length>prevLen)b.log.slice(prevLen).forEach(m=>queueFx(m,D,my));
+ if(prevLen>=0&&b.log.length>prevLen)b.log.slice(prevLen).forEach((m,k)=>queueFx(m,D,my,prevLen+k,b.id));
  if(fin&&b.winner_side==my&&prevLen>=0&&!revealed.has("w"+b.id)){revealed.add("w"+b.id);fxQ=fxQ.then(()=>sleep(300)).then(confetti)}
  prevLen=b.log.length;revealed.add(b.id)}
 const VAPID="BBn7C22mL1PIDxDpQWw1J68mDhEJdfwuhPu0WO_j28SItdp3qsK6WybCTtRba2zuQAHiBVwog8B8ayuC6nGZxJE";
@@ -195,17 +197,22 @@ async function ghostFx(pa,pt,T,A){A.animate([{opacity:1,filter:"none"},{opacity:
  await Promise.all([0,1,2].map(i=>fly("👻",pa,pt,{size:46,dur:700,delay:i*150,arc:(i-1)*90,glow:"#a855f7"})));
  T.animate([{filter:"none"},{filter:"hue-rotate(260deg) saturate(2) brightness(1.5)",offset:.2},{filter:"hue-rotate(260deg) saturate(2) brightness(.7)",offset:.6},{filter:"none"}],{duration:1000});
  burst(pt,["💜","✨","👻"],10,120);ring(pt,"#a855f7");flash("#a855f744")}
-async function playFx(m,att,def,aid,did){const A=document.getElementById(aid),T=document.getElementById(did);if(!A||!T)return;
+async function playFx(m,att,def,aid,did,idx,bid){const A=document.getElementById(aid),T=document.getElementById(did);if(!A||!T)return;
  const pa=C(A),pt=C(T),ep=att.rarity=="epica";A.style.zIndex=5;
  A.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${(pt.x-pa.x)*.25}px,${(pt.y-pa.y)*.25}px) scale(1.18)`,offset:.35},{transform:"translate(0,0) scale(1)"}],{duration:ep?1000:550,easing:"ease-in-out"});
  if(att.id==12)await kingFx(pt);else if(att.id==13)await ghostFx(pa,pt,T,A);else await fly(att.emoji,pa,pt,{size:42,dur:360,rot:m.crit?360:0});
+ advance(idx,bid);   // solo ora le barre della vita scendono
  const vid=m.to=="att"?aid:did,vp=m.to=="att"?pa:pt,vic=document.getElementById(vid);
+ {const bb=battles.find(x=>x.id==bid);if(bb&&m.dmg>0){const vs=m.to=="att"?m.side:(m.side=="a"?"b":"a"),vi=m.to=="att"?m.att:m.def;if(dispHp(bb,idx+1)[vs][vi]<=0){burst(vp,["💥","💀","✨"],14,130);shake(bo,10)}}}
  if(m.dmg>0){vic&&vic.firstChild.classList.add("hit");pop(vp,(m.crit?(m.to=="att"?"😬 SFIGA! -":"💥 CRITICO! -"):"-")+m.dmg,m.crit&&m.to!="att"?"#fde047":"#fca5a5");burst(vp,[m.to=="att"?"💢":att.emoji,"✨"],6,70);if(m.crit)shake(bo,12);else if(ep)shake(bo,8);setTimeout(()=>{const v=document.getElementById(vid);v&&v.firstChild&&v.firstChild.classList.remove("hit")},400)}
  else pop(pt,"🛡️ 0","#93c5fd");
  if(m.to=="att")pop(pt,"🛡️","#93c5fd");
  await sleep(450)}
+function dispHp(b,N){const H={a:b.deck_a.map(i=>CARDS[i].hp),b:b.deck_b.map(i=>CARDS[i].hp)};
+ for(const m of b.log.slice(0,N)){if(!(m.dmg>0))continue;const ts=m.to=="att"?m.side:(m.side=="a"?"b":"a"),ti=m.to=="att"?m.att:m.def;H[ts][ti]=Math.max(0,H[ts][ti]-m.dmg)}return H}
+function advance(idx,bid){if(shownId!=bid||shownN>=idx+1)return;shownN=idx+1;const bb=battles.find(x=>x.id==bid);if(bb&&bo)drawBattle(bb)}
 let fxQ=Promise.resolve();
-function queueFx(m,D,my){const att=CARDS[D[m.side][m.att]],os=m.side=="a"?"b":"a",def=CARDS[D[os][m.def]];fxQ=fxQ.then(()=>playFx(m,att,def,"k"+m.side+m.att,"k"+os+m.def)).catch(()=>{})}
+function queueFx(m,D,my,idx,bid){const att=CARDS[D[m.side][m.att]],os=m.side=="a"?"b":"a",def=CARDS[D[os][m.def]];fxQ=fxQ.then(()=>playFx(m,att,def,"k"+m.side+m.att,"k"+os+m.def,idx,bid)).catch(()=>{}).then(()=>advance(idx,bid))}
 let loginName="",pushOn=false,theme="auto";try{theme=localStorage.getItem("theme")||"auto"}catch(e){}
 function applyTheme(){document.documentElement.dataset.theme=theme;setTimeout(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#16150f"},60)}
 function setTheme(k){theme=k;try{localStorage.setItem("theme",k)}catch(e){}applyTheme();render()}
@@ -217,7 +224,8 @@ async function disablePush(){try{const reg=await navigator.serviceWorker.ready,s
 async function openAdmin(){const pw=prompt("Password amministratore:");if(!pw)return;const{error}=await sb.rpc("admin_check",{p_pass:pw});if(error)msg="⚠️ "+error.message;else{tab="admin";msg="";sel={}}render()}
 function viewCard(id,n){const c=CARDS[id],[rl,rc]=RAR[c.rarity],ov=el("div",{id:"ov",onclick:()=>ov.remove()});
  const f=el("div",{class:"vcard r-"+c.rarity},el("div",{class:"rib",style:"background:"+rc},rl),el("div",{class:"bigE"},c.emoji),el("div",{class:"bn"},c.name),stats(c,true),el("div",{class:"own"},"🎴 ×"+n));
- ov.append(f,el("div",{class:"desc"},"«"+(c.descr||"Nessuna descrizione.")+"»"),el("div",{class:"hint"},"Tocca per chiudere"));document.body.append(ov);if(c.rarity!="comune")sparks(f,c.rarity=="epica"?24:10,c.rarity=="epica"?"✨":"⭐")}
+ ov.append(f,el("div",{class:"desc"},"«"+(c.descr||"Nessuna descrizione.")+"»"),el("div",{class:"hint"},((SERIES.find(x=>x.id==c.series_id)||{}).name?"📚 Serie «"+SERIES.find(x=>x.id==c.series_id).name+"» · ":"")+"Tocca per chiudere"));document.body.append(ov);if(c.rarity!="comune")sparks(f,c.rarity=="epica"?24:10,c.rarity=="epica"?"✨":"⭐")}
+let SERIES=[],colF={s:"",t:"",q:""},shownN=-1;const lastW={};
 let mode="login";
 function authView(){const sign=mode=="signup";
  const e=el("input",{placeholder:"Nome utente",autocapitalize:"none",autocomplete:"username"}),p=el("input",{type:"password",placeholder:"Password (min 6 caratteri)",autocomplete:sign?"new-password":"current-password"}),m=el("div",{class:"mut"});
@@ -244,10 +252,25 @@ function render(){
    $.replaceChildren(el("div",{class:"hh"},el("div",{class:"av"},M.avatar||"🙂"),el("div",{},el("b",{style:"font-size:19px"},M.name),el("div",{class:"mut"},`🪙 ${M.coins} · 🃏 ${mine.length} carte · ${Object.keys(mc).length}/${Object.keys(CARDS).length} diverse`))),
     ...(msg?[el("div",{class:"row"},msg)]:[]),el("div",{class:"tiles"},tile("coll","🃏","Collezione",0),tile("pack","🎁","Pacchetti",prem),tile("trade","🔁","Scambi",pend),tile("fight","⚔️","Lotte",0),tile("user","👤","Gestione utente",0),tile("config","⚙️","Configurazione",0)));return}
   const V=[el("div",{class:"topbar"},el("button",{onclick:()=>go(tab=="admin"?"config":"home")},tab=="admin"?"← Configurazione":"🏠 Home"),el("b",{},TT[tab]),el("span",{class:"mut"},`🪙 ${M.coins}`)),msg?el("div",{class:"row"},msg):null];
- if(tab=="coll")V.push(el("div",{class:"grid"},Object.values(CARDS).map(c=>mc[c.id]?card(c.id,{n:mc[c.id],on:()=>viewCard(c.id,mc[c.id])}):el("div",{class:"c lock"},el("div",{class:"e"},"❔"),el("b",{},"???"),el("div",{class:"mut"},c.rarity)))));
+ if(tab=="coll"){const RO={comune:0,rara:1,epica:2},holder=el("div");
+  const fill=()=>{const q=colF.q.trim().toLowerCase(),out=[];
+   SERIES.filter(se=>!colF.s||colF.s==se.id).forEach(se=>{
+    const cs=Object.values(CARDS).filter(c=>c.series_id==se.id).sort((x,y)=>RO[x.rarity]-RO[y.rarity]||x.name.localeCompare(y.name,"it"));
+    const vis=cs.filter(c=>(!colF.t||c.rarity==colF.t)&&(!q||(mc[c.id]&&c.name.toLowerCase().includes(q))));
+    if(!vis.length&&(colF.t||q))return;
+    out.push(el("h2",{},`📚 Serie «${se.name}» · ${cs.filter(c=>mc[c.id]).length}/${cs.length}`),
+     el("div",{class:"grid"},vis.map(c=>mc[c.id]?card(c.id,{n:mc[c.id],on:()=>viewCard(c.id,mc[c.id])}):el("div",{class:"c lock"},el("div",{class:"e"},"❔"),el("b",{},"???"),el("div",{class:"mut"},c.rarity)))))});
+   holder.replaceChildren(...(out.length?out:[el("div",{class:"mut"},"Nessuna carta corrisponde ai filtri.")]))};
+  const ss=el("select",{},el("option",{value:""},"Tutte le serie"),SERIES.map(se=>el("option",{value:se.id,selected:colF.s==se.id},se.name))),
+   st=el("select",{},[["","Tutte le tipologie"],["comune","Comuni"],["rara","Rare"],["epica","Epiche"]].map(([v,l])=>el("option",{value:v,selected:colF.t==v},l))),
+   si=el("input",{placeholder:"🔍 Cerca per nome (tra le tue carte)",value:colF.q});
+  ss.onchange=()=>{colF.s=ss.value?+ss.value:"";fill()};st.onchange=()=>{colF.t=st.value;fill()};si.oninput=()=>{colF.q=si.value;fill()};
+  fill();V.push(el("div",{class:"filters"},ss,st,si),holder)}
   if(tab=="pack"){const PK=[["base","🟠","Pacchetto Base","3 carte casuali",100],["rara","🔵","Pacchetto Raro","3 carte, 1 rara garantita",150],["epica","🟣","Pacchetto Epico","3 carte, 1 epica garantita",200]];
-  V.push(el("div",{class:"mut"},`🎁 Pacchetti premio: Base ${M.bonus} · Raro ${M.bonus_rara} · Epico ${M.bonus_epica}`),...PK.map(([k,ic,n,d,pr])=>{const bn={base:M.bonus,rara:M.bonus_rara,epica:M.bonus_epica}[k],free=bn>0;return el("div",{class:"row"},el("b",{},ic+" "+n),el("div",{class:"mut"},d),el("p",{},el("button",{class:"pri",disabled:!(free||M.coins>=pr),onclick:()=>openPackUI(k)},free?`Apri (premio gratis ×${bn})`:`Apri · ${pr} 🪙`)))}))}
- if(tab=="trade"){const inc=trades.filter(t=>t.to_id==uid&&t.status=="open"),out=trades.filter(t=>t.from_id==uid&&t.status=="open");
+   V.push(el("div",{class:"mut"},`🎁 Pacchetti premio (validi per qualsiasi serie): Base ${M.bonus} · Raro ${M.bonus_rara} · Epico ${M.bonus_epica}`),
+    SERIES.map(se=>[el("h2",{},`📚 Serie «${se.name}»`),PK.map(([k,ic,n,d,pr])=>{const bn={base:M.bonus,rara:M.bonus_rara,epica:M.bonus_epica}[k],free=bn>0;
+     return el("div",{class:"row"},el("b",{},ic+" "+n),el("div",{class:"mut"},d),el("p",{},el("button",{class:"pri",disabled:!(free||M.coins>=pr),onclick:()=>openPackUI(k,se.id)},free?`Apri (premio gratis ×${bn})`:`Apri · ${pr} 🪙`)))})]))}
+  if(tab=="trade"){const inc=trades.filter(t=>t.to_id==uid&&t.status=="open"),out=trades.filter(t=>t.from_id==uid&&t.status=="open");
   const cu=id=>allCards.find(x=>x.id==id),nm=id=>{const x=cu(id);return x?CARDS[x.card_id].emoji+" "+CARDS[x.card_id].name:"?"};
   V.push(el("h2",{},"Proposte ricevute"),inc.length?inc.map(t=>el("div",{class:"row"},`${pn(t.from_id)} offre ${nm(t.give_uc)} per la tua ${nm(t.want_uc)}`,el("div",{class:"flex"},el("button",{class:"pri",onclick:()=>call("answer_trade",{p_id:t.id,p_accept:true})},"Accetta"),el("button",{onclick:()=>call("answer_trade",{p_id:t.id,p_accept:false})},"Rifiuta")))):el("div",{class:"mut"},"Nessuna."));
   if(out.length)V.push(el("h2",{},"In attesa"),out.map(t=>el("div",{class:"row mut"},`Verso ${pn(t.to_id)}: ${nm(t.give_uc)} per ${nm(t.want_uc)}`)));
@@ -285,7 +308,7 @@ function render(){
      el("button",{onclick:async()=>{if(!confirm(`Eliminare definitivamente l'account «${players[u].name}»?`))return;const pw=pwd("Password amministratore:");if(pw)await call("admin_delete_user",{p_pass:pw,p_user:u})}},"Elimina"))):el("div",{class:"mut"},"Nessun altro account.")):null)}
  $.replaceChildren(...V.flat(Infinity).filter(Boolean))}
 async function start(s){if(!s)return authView();uid=s.user.id;loginName=s.user.email.split("@")[0];await load();if(!me()){const r=await sb.rpc("create_player",{p_name:s.user.email.split("@")[0]});if(r.error)msg="⚠️ "+r.error.message;await load()}
- if(!mine.length&&me()&&me().bonus>0){tab="pack";render();openPackUI("base")}
+ if(!mine.length&&me()&&me().bonus>0){tab="pack";render();openPackUI("base",SERIES[0]&&SERIES[0].id)}
  sb.channel("live").on("postgres_changes",{event:"*",schema:"public"},load).subscribe()}
 sb.auth.getSession().then(({data})=>start(data.session));
 </script></body></html>
